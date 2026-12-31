@@ -3,7 +3,7 @@
  --soft:color-mix(in srgb,var(--accent) 12%,var(--card));--shadow:0 8px 25px #41280612;
  position:relative;height:100%;color:var(--ink);background:var(--paper);font:15px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;container-type:inline-size;color-scheme:light;
  &[data-theme=Dark],.theme-dark &[data-theme=System]{--paper:#141416;--card:#212125;--ink:#faf7f3;--secondary:#bab7be;--rule:#fff2;color-scheme:dark}
- & *,& *::before,& *::after{box-sizing:border-box;min-width:0;scrollbar-width:thin;scrollbar-color:#8885 transparent;font-style:normal}
+ & *,& *::before,& *::after{box-sizing:border-box;min-width:0;scrollbar-width:thin;scrollbar-color:transparent transparent;font-style:normal}
  & [hidden]{display:none!important}
  & h1,& h2,& h3,& h4,& p{margin:0;overflow-wrap:anywhere}
  & h1{font-size:clamp(25px,2.4cqw,36px);letter-spacing:-.03em;line-height:1.3;margin:9px 0}
@@ -45,7 +45,7 @@
  & .history b,& .history small,& .history strong{display:block}
  & .history b{font-size:1.52em;color:var(--ink)}
  & .history strong{font-size:1.06em;margin-bottom:4px}
- & .history button.on,& .history button:hover,& .same-day button:hover,& .records button:hover,& .recent button:hover{background:var(--card);box-shadow:var(--shadow);color:var(--ink);transform:translateY(-1px)}
+ & .history button.on,& .history button:hover,& .same-day button:hover,& .records button:hover,& .recent button:hover{background:var(--card);box-shadow:var(--shadow);color:var(--ink)}
  & .history button.on svg{color:var(--accent)}
  & :is(.history,.same-day):has(button:hover) button:not(:hover){opacity:.62;filter:blur(.45px)}
  & .same-day button{grid-template-columns:24px 1fr auto 19px}
@@ -80,7 +80,6 @@
  & em[data-hue]{background:color-mix(in srgb,hsl(var(--tag-hue) 60% 54%) 18%,var(--card))}
  & .rose{background:#cc687529}
  & .session-media :is(img,video){width:100%;max-height:340px;object-fit:contain;border-radius:14px;transition:transform .2s}
- & .session-media img:hover{transform:scale(1.015)}
  & .session-media p,& .missing,& .empty{border-radius:15px;padding:18px;background:var(--paper);color:var(--secondary);font-size:.9em}
  & .review-banner{flex:none;min-height:135px;height:clamp(135px,15cqw,210px);display:flex;justify-content:space-between;align-items:end;gap:12px;border-radius:18px;padding:18px;background:radial-gradient(circle at 78% 65%,#cc68753d,transparent 32%),linear-gradient(125deg,var(--soft),var(--paper));background-size:cover;background-position:center;margin-bottom:14px}
  & .review-banner span{font-size:1.25em;font-weight:600;padding:6px 12px;border-radius:12px;background:var(--card)}
@@ -163,7 +162,6 @@
  & .swatches input[type=color]{background:conic-gradient(#e06669,#fbcb64,#79baa2,#9792dd,#e06669);padding:4px}
  & .swatches input::-webkit-color-swatch-wrapper{padding:0}
  & .swatches button[aria-pressed=true],& .swatches .picked{outline:2px solid var(--accent);outline-offset:3px}
- & .swatches button:hover{transform:scale(1.1)}
  @container(max-width:510px){
   & .preferences{padding:17px}
   & .pref-group{padding:3px 12px}
@@ -206,7 +204,7 @@
  @container(max-width:610px){& .Week .weekday{display:inline}}
 }
 .aftergym-app{
- & .review-activity{padding:clamp(10px,1.25cqw,20px);gap:8px}
+ & .review-activity{border:0;padding:0;gap:12px}
  & .modes h2{margin-right:7px}
  & .cal-date,& .cal-tabs{display:flex;align-items:center;gap:4px}
  & .cal-date b{font-size:.96em;font-weight:550;min-width:7em;text-align:center;font-variant-numeric:tabular-nums}
@@ -232,14 +230,10 @@
  & .cal-tabs button,& .cal-tabs button.on{position:relative;background:transparent;color:var(--secondary);padding:7px 0;width:5em;font-weight:600;transition:color .2s}
  & .cal-tabs button:is(.on,:hover){color:var(--accent)}
  & .cal-tabs .on:after{content:'';position:absolute;bottom:1px;left:25%;width:50%;height:3px;background:var(--accent);border-radius:3px}
- & .day.trained{transition:transform .22s cubic-bezier(.2,.85,.3,1.3),box-shadow .22s}
+ & .day.trained{transition:box-shadow .22s}
  @media(hover:hover){
-  & .day.trained:hover{position:relative;z-index:1;transform:translateY(-3px) scale(1.018);box-shadow:0 7px 17px color-mix(in srgb,var(--accent) 19%,transparent)}
-  & .trained .day-cover{transition:transform .32s ease-out}
-  & .trained:hover .day-cover{transform:scale(1.06)}
+  & .day.trained:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 40%,transparent)}
  }
- &[data-motion=Reduced] .trained:hover,&[data-motion=Reduced] .trained:hover .day-cover{transform:none}
- @media(prefers-reduced-motion:reduce){& .trained:hover,& .trained:hover .day-cover{transform:none}}
  & .calendar>small{text-align:center;padding:4px;font-weight:550}
  & .Month{grid-auto-rows:auto;gap:4px}
  & .Month .day{display:flex;flex-direction:column;min-height:78px;padding:3px 5px}
@@ -256,7 +250,7 @@
  & .marks{display:flex;gap:2px;margin:1px 4px;flex-wrap:wrap}
  & .mark{flex:1 0 8px;padding:0;cursor:grab;height:10px;background:transparent}
  & .mark:after{display:block;content:'';height:3px;border-radius:4px;background:color-mix(in srgb,var(--accent) 70%,var(--ink))}
- & .mark:hover:after{background:#cc6875;height:6px}
+ & .mark:hover:after{background:#cc6875;height:3px}
  & .today{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent) 72%,var(--ink))}
  & .panel{scrollbar-gutter:stable}
  @container(max-width:680px){
@@ -287,4 +281,61 @@
  & .has-cover .mark:after{background:#fffc}
  & .has-cover.today{outline:2px solid var(--accent);outline-offset:-2px}
  & .exercise-mark{width:23px;height:23px;flex:none;color:var(--accent)}
+}
+
+/* Glass surfaces keep the foreground in its own, unfiltered layer. */
+.aftergym-app:is([data-material=Liquid],[data-material=Frosted]){
+ --glass-edge:#ffffffd9;--glint:#ffffff70;--glass-shade:#49372a24;
+ &[data-theme=Dark],.theme-dark &[data-theme=System]{--glass-edge:#ffffff38;--glint:#ffffff1c;--glass-shade:#0007}
+ & .shade{backdrop-filter:none;background:#211a242c}
+ & .shade.drawer{background:#17121c1a}
+ & aside,& .choice .options,& .review-banner span{
+  --frost:blur(var(--glass-blur)) saturate(135%);
+  background:color-mix(in srgb,var(--card) var(--glass-weight),transparent);
+  backdrop-filter:var(--frost);
+  box-shadow:inset 0 1px 1px var(--glass-edge),0 15px 42px var(--glass-shade);
+ }
+ & .options:not([hidden]){border-color:transparent;--glass-weight:89%}
+ & .library{background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 8%,var(--paper)),color-mix(in srgb,var(--card) 45%,var(--paper)));box-shadow:inset 0 1px 1px var(--glass-edge)}
+ & .drawer aside>.line:first-child{background:color-mix(in srgb,var(--card) 91%,transparent);backdrop-filter:blur(12px);padding-inline:8px;border-radius:0 0 14px 14px}
+ & .pref-group,& .drawer section{background:color-mix(in srgb,var(--card) 48%,transparent)}
+ & .metrics>div{background:linear-gradient(130deg,var(--paper),color-mix(in srgb,var(--accent) 7%,var(--card)));box-shadow:inset 0 1px 1px var(--glass-edge)}
+ & .review-banner span{padding:9px 16px;border-radius:16px}
+ & .glass-control input[type=range]{width:38%;margin-left:auto;padding:0;accent-color:var(--accent)}
+ & .glass-control output{font-size:.85em;color:var(--secondary);width:3em;text-align:right}
+ & .glass-controls{margin-bottom:8px}
+ &[data-material=Frosted] .glass-controls>:nth-child(n+3){display:none}
+}
+.aftergym-app[data-material=Classic] .glass-controls{display:none}
+.aftergym-app[data-material=Liquid]{
+ & aside,& .choice .options,& .review-banner span{
+  backdrop-filter:var(--lens,blur(0px)) var(--frost);
+  background-image:radial-gradient(ellipse 165px 110px at var(--lit-x,12%) var(--lit-y,0%),var(--glint),transparent),linear-gradient(145deg,color-mix(in srgb,var(--accent) 5%,transparent),transparent 45%,color-mix(in srgb,var(--accent) 7%,transparent));
+  box-shadow:inset 0 0 0 1px var(--glass-edge),0 14px 44px var(--glass-shade);
+ }
+ & .metrics>div{background-image:radial-gradient(circle 104px at var(--lit-x,10%) var(--lit-y,0%),var(--glint),transparent),linear-gradient(130deg,var(--paper),color-mix(in srgb,var(--accent) 8%,var(--card)))}
+}
+@media(prefers-reduced-transparency:reduce){
+ .aftergym-app:is([data-material=Liquid],[data-material=Frosted]) :is(aside,.choice .options,.review-banner span){backdrop-filter:none;background:var(--card)}
+}
+@supports not (backdrop-filter:blur(1px)){
+ .aftergym-app:is([data-material=Liquid],[data-material=Frosted]) :is(aside,.choice .options,.review-banner span){background:var(--card)}
+}
+
+.aftergym-app[data-material=Liquid][data-refract=off] :is(aside,.choice .options,.review-banner span){backdrop-filter:var(--frost)}
+
+.aftergym-app:is([data-material=Liquid],[data-material=Frosted]){
+ & .preferences .pref-row{padding:8px 0}
+ & .preferences .glass-control,& .preferences .glass-controls label{padding:7px 0}
+ & .glass-controls{background:color-mix(in srgb,var(--accent) 5%,var(--card));margin-top:8px}
+ & .glass-controls input[type=range]{background:transparent}
+ & .pref-body{scroll-padding-block:10px}
+ &[data-theme=Dark],.theme-dark &[data-theme=System]{
+  & :is(.rir,.cal-tabs .on,.settings-nav .on,.mini-days .logged){color:color-mix(in srgb,var(--accent) 55%,white)}
+ }
+}
+
+.aftergym-app{
+ & :is(.panel,.split,.history,.options,aside,.pref-body,article,textarea,.warning,.review-banner span){transition:scrollbar-color .42s ease-out}
+ & .ag-scrolling{scrollbar-color:color-mix(in srgb,var(--ink) 36%,transparent) transparent;transition-duration:0s}
 }

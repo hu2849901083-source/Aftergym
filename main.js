@@ -132,6 +132,7 @@ class Dashboard extends ItemView{
   theme()
   this.registerEvent(this.app.workspace.on('css-change',theme))
   this.renderApp=mount(this.surface,this.owner)
+  this.register(this.renderApp.dispose)
   this.registerDomEvent(host.ownerDocument,'click',event=>{
    if(!event.composedPath().includes(host))this.renderApp.closeDialog()
   },true)
@@ -401,6 +402,148 @@ function mount(root,app){
   next();next()
  }
  let slide,closing=false
+ // Refraction is applied to the backdrop only. Text and hit targets stay stationary.
+ const glassSelector='aside,.options,.review-banner span,.metrics>div'
+ const doc=root.ownerDocument,win=doc.defaultView
+ const glassDefaults={glassOpacity:76,glassBlur:16,glassDepth:30}
+ const glassValue=k=>Number.isFinite(p[k])?p[k]:glassDefaults[k]
+ // Scroll events do not bubble. Capture once for all current and future panes.
+ const scrollTimers=new Map()
+ const restoredScroll=new WeakMap()
+ function restoreScroll(node,top){
+  if(node.scrollTop===top)return
+  node.scrollTop=top
+  restoredScroll.set(node,node.scrollTop)
+ }
+ function revealScrollbar(event){
+  const node=event.target
+  const restored=restoredScroll.get(node)
+  restoredScroll.delete(node)
+  if(restored===node.scrollTop||!node.classList)return
+  win.clearTimeout(scrollTimers.get(node))
+  node.classList.add('ag-scrolling')
+  scrollTimers.set(node,win.setTimeout(()=>{
+   node.classList.remove('ag-scrolling')
+   scrollTimers.delete(node)
+  },2000))
+ }
+ shell.addEventListener('scroll',revealScrollbar,true)
+ const svgNS='http://www.w3.org/2000/svg'
+ const svgPart=(parent,name,attrs)=>{
+  const node=doc.createElementNS(svgNS,name)
+  for(const [key,value] of Object.entries(attrs))node.setAttribute(key,value)
+  parent.append(node)
+  return node
+ }
+ const defs=svgPart(svgPart(shell,'svg',{width:0,height:0,'aria-hidden':true,style:'position:absolute'}),'defs',{})
+ const lenses=new Map()
+ const prefix='ag-lens-'+win.crypto.randomUUID()
+ function lens(node,slot){
+  const w=node.offsetWidth,h=node.offsetHeight
+  if(!w||!h||w*h>1100000){node.style.removeProperty('--lens');return}
+  const radius=Math.min(parseFloat(win.getComputedStyle(node).borderRadius)||16,w/2,h/2)
+  const id=prefix+'-'+slot
+  let entry=lenses.get(slot)
+  if(!entry){
+   const filter=svgPart(defs,'filter',{id,x:0,y:0,width:'100%',height:'100%','color-interpolation-filters':'sRGB'})
+   const image=svgPart(filter,'feImage',{result:'map',preserveAspectRatio:'none'})
+   const warp=svgPart(filter,'feDisplacementMap',{in:'SourceGraphic',in2:'map',xChannelSelector:'R',yChannelSelector:'G'})
+   entry={image,warp}
+   lenses.set(slot,entry)
+  }
+  const key=[w,h,radius].join('-')
+  if(entry.key!==key){
+   const canvas=doc.createElement('canvas')
+   const ratio=Math.min(1,440/Math.max(w,h))
+   const W=canvas.width=Math.ceil(w*ratio),H=canvas.height=Math.ceil(h*ratio)
+   const ctx=canvas.getContext('2d')
+   if(!ctx)return
+   const pixels=ctx.createImageData(W,H),edge=Math.min(14,radius*.85)
+   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const dx=((x+.5)/W-.5)*w,dy=((y+.5)/H-.5)*h
+    const a=Math.abs(dx)-w/2+radius,b=Math.abs(dy)-h/2+radius
+    const nx=Math.max(a,0),ny=Math.max(b,0),len=Math.sqrt(nx*nx+ny*ny)
+    const depth=radius-len
+    const lift=len&&depth<edge?Math.pow(1-Math.max(0,depth)/edge,2)*124/len:0
+    const i=(y*W+x)*4
+    pixels.data[i]=128-Math.sign(dx)*nx*lift
+    pixels.data[i+1]=128-Math.sign(dy)*ny*lift
+    pixels.data[i+3]=255
+   }
+   ctx.putImageData(pixels,0,0)
+   entry.image.setAttribute('href',canvas.toDataURL())
+   entry.key=key
+  }
+  entry.warp.setAttribute('scale',String(glassValue('glassDepth')*.6))
+  node.style.setProperty('--lens','url("#'+id+'")')
+ }
+ const transparency=win.matchMedia('(prefers-reduced-transparency: reduce)')
+ function refreshLenses(){
+  if(shell.dataset.material!=='Liquid'||!glassValue('glassDepth')||transparency.matches)return
+  for(const [slot,selector] of Object.entries({caption:'.panel .review-banner span',sheet:'.shade:not([hidden]) aside',menu:'.options:not([hidden])',sample:'.banner-preview span'})){
+   const node=el(selector)
+   if(node)lens(node,slot)
+  }
+ }
+ let frame=0,lit=null
+ function releaseLight(){
+  if(lit){
+   for(const key of ['--lit-x','--lit-y'])lit.style.removeProperty(key)
+   lit=null
+  }
+ }
+ function applyGlass(){
+  releaseLight()
+  shell.dataset.material=shell.dataset.glassFallback&&(!p.material||p.material==='Liquid')?'Frosted':p.material||'Liquid'
+  shell.style.setProperty('--glass-weight',glassValue('glassOpacity')+'%')
+  shell.style.setProperty('--glass-blur',glassValue('glassBlur')+'px')
+  shell.dataset.refract=glassValue('glassDepth')?'on':'off'
+  scheduleGlass()
+ }
+ function scheduleGlass(){
+  if(frame)return
+  frame=win.requestAnimationFrame(()=>{frame=0;if(root.isConnected)refreshLenses()})
+ }
+ const glassObserver=new win.ResizeObserver(scheduleGlass)
+ glassObserver.observe(shell)
+ glassObserver.observe(aside)
+ let pointerFrame=0,slowFrames=0
+ shell.addEventListener('pointermove',event=>{
+  if(shell.dataset.material!=='Liquid'||!motionEnabled()||event.pointerType==='touch'||transparency.matches)return releaseLight()
+  const target=event.target.closest(glassSelector)
+  if(target!==lit)releaseLight()
+  if(!target||pointerFrame)return
+  lit=target
+  const started=win.performance.now()
+  pointerFrame=win.requestAnimationFrame(()=>{
+   const delay=win.performance.now()-started
+   slowFrames=delay>48?slowFrames+1:Math.max(0,slowFrames-1)
+   if(slowFrames>=6){
+    releaseLight()
+    shell.dataset.material='Frosted'
+    shell.dataset.glassFallback='true'
+   }
+   pointerFrame=0
+   if(lit!==target)return
+   const rect=target.getBoundingClientRect()
+   const x=event.clientX-rect.left,y=event.clientY-rect.top
+   if(p.glassLight!==false){
+    target.style.setProperty('--lit-x',x+'px')
+    target.style.setProperty('--lit-y',y+'px')
+   }
+  })
+ })
+ shell.addEventListener('pointerleave',releaseLight)
+ render.dispose=()=>{
+  shell.removeEventListener('scroll',revealScrollbar,true)
+  for(const timer of scrollTimers.values())win.clearTimeout(timer)
+  scrollTimers.clear()
+  glassObserver.disconnect();win.cancelAnimationFrame(frame);win.cancelAnimationFrame(pointerFrame)}
+ function glassControls(){
+  const labels=english(p)?['Opacity','Blur','Refraction','Moving highlights']:['玻璃不透明度','背景模糊','边缘折射','动态高光']
+  const range=(key,index,min,max,unit)=>'<label class="glass-control">'+labels[index]+'<input type="range" min="'+min+'" max="'+max+'" data-key="'+key+'" value="'+glassValue(key)+'"><output>'+glassValue(key)+unit+'</output></label>'
+  return '<div class="pref-group glass-controls">'+range('glassOpacity',0,55,95,'%')+range('glassBlur',1,4,32,'px')+range('glassDepth',2,0,60,'%')+toggle('glassLight',labels[3])+'</div>'
+ }
  function motionEnabled(){
   return p.motion!=='Reduced'&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches
  }
@@ -534,12 +677,13 @@ function mount(root,app){
   aside.dataset.category=''
   aside.innerHTML='<div class="line"><h2>'+esc(title)+'</h2>'+(actions||'')+'</div>'+body+'<p class="error"></p>'
   shade.hidden=false
+  scheduleGlass()
   if(opening){
    alignDrawer()
    if(motionEnabled())slide=aside.animate([{transform:'translateX(calc(100% + 24px))'},{transform:'translateX(0)'}],{duration:360,easing:'cubic-bezier(.22,1,.36,1)'})
   }
   localize()
-  aside.scrollTop=0
+  restoreScroll(aside,0)
   if(actions!==null)aside.querySelector('button').focus({preventScroll:true})
  }
  function edit(id){
@@ -588,7 +732,9 @@ function mount(root,app){
    <div class="pref-group">${select('language',english(p)?'Language':'语言',['Auto','简体中文','English'],p.language||'Auto')}
    ${select('theme','显示模式',['System','Light','Dark'],'System')}
    ${select('size','文字大小',['Small','Default','Large'],'Default')}
-   ${select('motion','界面动效',['Smooth','Reduced'],'Smooth')}</div>
+   ${select('motion','界面动效',['Smooth','Reduced'],'Smooth')}
+   ${select('material',english(p)?'Material':'界面材质',['Liquid','Frosted','Classic'],'Liquid')}</div>
+   ${glassControls()}
    <div class="pref-group"><div class="line"><b>主题颜色</b><small>${palette[p.accent||'Sand']||'自定义'}</small></div>
    <div class="swatches">${swatches}<input aria-label="自定义颜色" title="自定义颜色" type="color" data-key="custom" value="${esc(p.custom||'#9760cc')}" class="${p.accent==='Custom'?'picked':''}"></div></div>`
   if(page==='banner'){
@@ -683,6 +829,7 @@ function mount(root,app){
   shell.style.setProperty('--contrast',luminance>.18?'#101015':'white')
   shell.dataset.theme=p.theme||'System'
   shell.dataset.motion=p.motion||'Smooth'
+  applyGlass()
   shell.style.fontSize=({Large:17,Small:13})[p.size]+'px'
   if(!['Small','Large'].includes(p.size))shell.style.fontSize='15px'
   const conflicts=Object.keys(app.state.pending)
@@ -708,17 +855,17 @@ function mount(root,app){
   el('.library').hidden=!!p.libraryCollapsed
   el('.split').classList.toggle('collapsed',!!p.libraryCollapsed)
   if(el('.history')){
-   el('.history').scrollTop=top
+   restoreScroll(el('.history'),top)
    enableMomentum(el('.history'))
-   el('.panel').scrollTop=panelScroll
+   restoreScroll(el('.panel'),panelScroll)
   
   }
-  el('.split').scrollTop=outerScroll
+  restoreScroll(el('.split'),outerScroll)
   paintCalendar(rows)
   localize()
  }
  function localize(){
-  const dict={'No entries':'暂无记录','No workouts':'本月没有匹配记录','Local':'本地','No media':'暂无影像','Workouts':'训练记录','Settings':'设置','Appearance':'外观','Workspace':'布局','Sync':'同步','PERSONALIZATION':'个性化','Theme':'显示模式','Accent':'主题颜色','Season':'季节装饰','Motion':'动效','Text':'文字大小','Calendar':'日历','Summary':'汇总','Theme':'显示模式','Light':'浅色','Dark':'深色','System':'跟随系统','Orange':'橙色','Sand':'暖砂','Violet':'紫色','Green':'绿色','Blue':'蓝色','Red':'红色','Pink':'粉色','Teal':'青色','Yellow':'黄色','Custom':'自定义','Auto':'自动','Off':'关闭','Spring':'春日','Summer':'夏日','Autumn':'秋日','Winter':'冬日','Smooth':'流畅','Reduced':'减少动效','Default':'默认','Large':'大','Small':'小','Show':'显示','Fold':'折叠','Hide':'隐藏','Exercises':'动作明细','Session notes':'训练手记','Training overview':'训练回顾','Training days':'训练天数','Records':'运动记录','Logged sets':'已完成组','Recorded km':'已记录公里','Month':'月视图','Week':'周视图','Year':'年视图','Properties':'显示设置','All tags':'全部标签','Set':'组次','Weight':'重量','Reps / Time':'次数／时间','Effort':'强度','Same day':'同日训练','Linked notes':'关联笔记','Open Markdown ↗':'打开笔记 ↗','Training day':'当天记录','View day ↗':'查看当天 ↗','+ Add note':'＋ 写训练手记','No exercise details':'暂无动作明细','No weighted sets in this period':'此时间段暂无重量记录','Reset layout':'恢复默认布局','Sync now':'立即同步','All':'全部','Favorites':'收藏','Videos':'视频','Training overview':'训练回顾','Title':'标题','Date':'日期','Through':'结束日期','Tags':'标签','Save locally':'保存','Today':'今天','Newest':'最新优先','Oldest':'最早优先','Open Markdown':'打开笔记','New workout':'新建记录','Create':'创建','Calendar properties':'日历显示设置','Undo move':'撤销移动','Mon':'一','Tue':'二','Wed':'三','Thu':'四','Fri':'五','Sat':'六','Sun':'日'}
+  const dict={'Liquid':'液态玻璃','Frosted':'磨砂玻璃','Classic':'经典','No entries':'暂无记录','No workouts':'本月没有匹配记录','Local':'本地','No media':'暂无影像','Workouts':'训练记录','Settings':'设置','Appearance':'外观','Workspace':'布局','Sync':'同步','PERSONALIZATION':'个性化','Theme':'显示模式','Accent':'主题颜色','Season':'季节装饰','Motion':'动效','Text':'文字大小','Calendar':'日历','Summary':'汇总','Theme':'显示模式','Light':'浅色','Dark':'深色','System':'跟随系统','Orange':'橙色','Sand':'暖砂','Violet':'紫色','Green':'绿色','Blue':'蓝色','Red':'红色','Pink':'粉色','Teal':'青色','Yellow':'黄色','Custom':'自定义','Auto':'自动','Off':'关闭','Spring':'春日','Summer':'夏日','Autumn':'秋日','Winter':'冬日','Smooth':'流畅','Reduced':'减少动效','Default':'默认','Large':'大','Small':'小','Show':'显示','Fold':'折叠','Hide':'隐藏','Exercises':'动作明细','Session notes':'训练手记','Training overview':'训练回顾','Training days':'训练天数','Records':'运动记录','Logged sets':'已完成组','Recorded km':'已记录公里','Month':'月视图','Week':'周视图','Year':'年视图','Properties':'显示设置','All tags':'全部标签','Set':'组次','Weight':'重量','Reps / Time':'次数／时间','Effort':'强度','Same day':'同日训练','Linked notes':'关联笔记','Open Markdown ↗':'打开笔记 ↗','Training day':'当天记录','View day ↗':'查看当天 ↗','+ Add note':'＋ 写训练手记','No exercise details':'暂无动作明细','No weighted sets in this period':'此时间段暂无重量记录','Reset layout':'恢复默认布局','Sync now':'立即同步','All':'全部','Favorites':'收藏','Videos':'视频','Training overview':'训练回顾','Title':'标题','Date':'日期','Through':'结束日期','Tags':'标签','Save locally':'保存','Today':'今天','Newest':'最新优先','Oldest':'最早优先','Open Markdown':'打开笔记','New workout':'新建记录','Create':'创建','Calendar properties':'日历显示设置','Undo move':'撤销移动','Mon':'一','Tue':'二','Wed':'三','Thu':'四','Fri':'五','Sat':'六','Sun':'日'}
   const en=english(p)
   shell.lang=en?'en':'zh-CN'
   for(const node of root.querySelectorAll('[title],[aria-label],[data-hint],[placeholder]')){
@@ -764,6 +911,7 @@ function mount(root,app){
     const bounds=(menu.closest('.pref-body,aside,.panel')||shell).getBoundingClientRect()
     for(const b of root.querySelectorAll('.options'))b.hidden=true
     box.hidden=!show
+    if(show)scheduleGlass()
     if(show){
      const above=rect.top-bounds.top,below=bounds.bottom-rect.bottom
      const up=above>below
@@ -773,7 +921,7 @@ function mount(root,app){
      box.style.left=rect.left+box.offsetWidth>bounds.right?'auto':'0'
      box.style.right=box.style.left==='auto'?'0':'auto'
      const active=box.querySelector('.chosen')
-     if(active)box.scrollTop=active.offsetTop-45
+     if(active)restoreScroll(box,active.offsetTop-45)
     }
     return
    }
@@ -879,7 +1027,9 @@ function mount(root,app){
   if(['agcaption','agbanner'].includes(e.target.id))return updateBanner()
   const k=e.target.dataset.key
   if(!k)return
+  if(e.target.type==='range'){app.persist().catch(fail);return}
   const v=e.target.type==='checkbox'?e.target.checked:e.target.value
+  if(k==='material'){delete shell.dataset.glassFallback;slowFrames=0}
   if(k==='language'){
    p.language=v
    el('header').replaceChildren();render()
@@ -906,7 +1056,16 @@ function mount(root,app){
   }
   if(e.target.id==='agsearch'&&e.key==='Enter'){query=e.target.value.trim();render()}
  }
- root.oninput=e=>{if(['agcaption','agbanner'].includes(e.target.id))return updateBanner();if(e.target.id==='agsearch'&&!e.target.value){query='';render();el('#agsearch').focus()}}
+ root.oninput=e=>{
+  if(e.target.type==='range'){
+   const key=e.target.dataset.key
+   if(!Object.hasOwn(glassDefaults,key))return
+   p[key]=e.target.valueAsNumber
+   e.target.nextElementSibling.textContent=p[key]+(key==='glassBlur'?'px':'%')
+   applyGlass()
+   return
+  }
+  if(['agcaption','agbanner'].includes(e.target.id))return updateBanner();if(e.target.id==='agsearch'&&!e.target.value){query='';render();el('#agsearch').focus()}}
  root.ondragstart=e=>{
   edge=e.target.dataset.edge;drag=e.target.closest('[data-id]')?.dataset.id||''
   if(drag)e.dataTransfer.setData('text/plain',drag)

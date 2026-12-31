@@ -6,3 +6,7 @@
 !manifest.json
 !versions.json
 !test.cjs
+!LICENSE
+!images/
+!images/calendar.png
+!images/details.png

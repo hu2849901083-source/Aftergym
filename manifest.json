@@ -1,0 +1,9 @@
+{
+  "id": "aftergym",
+  "name": "Aftergym",
+  "version": "1.0.0",
+  "author": "Alex",
+  "description": "训练日志、运动日历、训练回顾与 openGym USB 导入",
+  "isDesktopOnly": true,
+  "minAppVersion": "1.5.0"
+}

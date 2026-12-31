@@ -1,0 +1,8 @@
+*
+!.gitignore
+!README.md
+!main.js
+!styles.css
+!manifest.json
+!versions.json
+!test.cjs

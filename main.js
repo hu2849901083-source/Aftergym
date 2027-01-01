@@ -410,13 +410,22 @@ function mount(root,app){
  // Scroll events do not bubble. Capture once for all current and future panes.
  const scrollTimers=new Map()
  const restoredScroll=new WeakMap()
+ function updateEdge(node){
+  if(!node.matches?.('.panel,.split,aside'))return
+  const amount=Math.max(0,Math.min(1,node.scrollTop/32))
+  if(node===aside){
+   node.style.setProperty('--bar-opacity',String(amount*amount*(3-2*amount)))
+  }else node.style.setProperty('--edge-opacity',String(amount))
+ }
  function restoreScroll(node,top){
   if(node.scrollTop===top)return
   node.scrollTop=top
+  updateEdge(node)
   restoredScroll.set(node,node.scrollTop)
  }
  function revealScrollbar(event){
   const node=event.target
+  updateEdge(node)
   const restored=restoredScroll.get(node)
   restoredScroll.delete(node)
   if(restored===node.scrollTop||!node.classList)return

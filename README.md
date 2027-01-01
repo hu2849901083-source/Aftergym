@@ -4,6 +4,10 @@ A workout journal for **Obsidian desktop**. Keep a Markdown note for each sessio
 
 **We strongly recommend pairing Aftergym with [openGym](https://github.com/p3cStudio/opengym).** Log sets on your phone in the gym. At your desk, import completed workouts and add context, photos and reflections in Obsidian. You can also use Aftergym offline with manual entries.
 
+## New in 1.2.1
+
+Workout details and editing now share a transparent header. The drawer scrolls without a reserved scrollbar gap. A gradual blur softens the top edge as you scroll through the review.
+
 ## New in 1.2.0
 
 **Liquid Glass** adds translucent surfaces to workout details, menus and banner captions. Under **Settings → Appearance → Material**, choose Liquid, Frosted or Classic. Adjust opacity, blur and edge refraction, or turn off moving highlights. Hovering keeps the content in place.
@@ -58,6 +62,10 @@ Back up **both** `Aftergym/Workouts/` and the plugin data files in `.obsidian/pl
 Aftergym 是 Obsidian 桌面端训练日志。每次训练对应一篇 Markdown 笔记，可以按周、月、年回顾训练天数、记录数、完成组数和公里数。
 
 **强烈建议搭配 [openGym](https://github.com/p3cStudio/opengym) 使用。** 在健身房用手机记录重量、次数和 RIR，回到电脑后用 Aftergym 查看明细、整理手记和影像。也可以完全离线手动记录。
+
+### 1.2.1 界面修复
+
+训练详情与编辑共用透明标题栏，移除抽屉右侧的滚动条留白。回顾页和抽屉随滚动渐变模糊，回到顶部时恢复清晰。
 
 ### 1.2.0 新功能
 
